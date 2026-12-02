@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ManageAccountsOutlined,
   EditOutlined,
@@ -16,6 +16,12 @@ function UserWidget({ userId, picturePath }) {
   const [user, setUser] = useState(null);
   const { palette } = useTheme();
   const token = useSelector((state) => state.token);
+  const loggedInUserId = useSelector((state) => state.user?._id);
+  const viewedFor = useRef(null);
+  const viewRequest = useRef(null);
+  const friendVersion = useSelector((state) =>
+    Array.isArray(state.user?.friends) ? state.user.friends.length : 0
+  );
   const navigate = useNavigate();
   const dark = palette.neutral.dark;
   const medium = palette.neutral.medium;
@@ -34,9 +40,28 @@ function UserWidget({ userId, picturePath }) {
   };
 
   useEffect(() => {
-    getUser();
+    let cancelled = false;
+    (async () => {
+      if (
+        viewedFor.current !== userId &&
+        String(userId) !== String(loggedInUserId)
+      ) {
+        viewedFor.current = userId;
+        viewRequest.current = fetch(`/users/${userId}/view`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+      if (viewedFor.current === userId && viewRequest.current) {
+        await viewRequest.current;
+      }
+      if (!cancelled) await getUser();
+    })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId, friendVersion]);
 
   if (!user) return null;
 

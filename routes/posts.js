@@ -1,5 +1,10 @@
 import express from 'express';
-import { getFeedPosts, getUserPosts, likePost } from '../controllers/posts.js';
+import {
+  commentOnPost,
+  getFeedPosts,
+  getUserPosts,
+  likePost,
+} from '../controllers/posts.js';
 import { verifyToken } from '../middlewares/auth.js';
 
 const posts = express.Router();
@@ -10,5 +15,6 @@ posts.get('/:userId/posts', verifyToken, getUserPosts);
 
 // UPDATE //
 posts.patch('/:id/like', verifyToken, likePost);
+posts.post('/:id/comment', verifyToken, commentOnPost);
 
 export default posts;

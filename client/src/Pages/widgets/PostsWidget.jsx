@@ -15,7 +15,7 @@ const PostsWidget = ({ userId, isProfile = false }) => {
     });
 
     const data = await postsResponse.json();
-    dispatch(setPosts({ posts: data }));
+    dispatch(setPosts({ posts: Array.isArray(data) ? data : [] }));
   };
 
   const getUserPosts = async () => {
@@ -28,7 +28,7 @@ const PostsWidget = ({ userId, isProfile = false }) => {
     );
 
     const data = await postsResponse.json();
-    dispatch(setPosts({ posts: data }));
+    dispatch(setPosts({ posts: Array.isArray(data) ? data : [] }));
   };
 
   useEffect(() => {
@@ -38,11 +38,11 @@ const PostsWidget = ({ userId, isProfile = false }) => {
       getPosts();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isProfile, userId]);
 
   return (
     <>
-      {posts.map(
+      {(Array.isArray(posts) ? posts : []).map(
         ({
           _id,
           userId,
@@ -53,6 +53,7 @@ const PostsWidget = ({ userId, isProfile = false }) => {
           picturePath,
           userPicturePath,
           likes,
+          comment,
           comments,
         }) => (
           <PostWidget
@@ -65,7 +66,7 @@ const PostsWidget = ({ userId, isProfile = false }) => {
             picturePath={picturePath}
             userPicturePath={userPicturePath}
             likes={likes}
-            comments={comments}
+            comments={comments || comment || []}
           />
         )
       )}

@@ -1,6 +1,13 @@
-import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { saveImage } from '../utils/images.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
+
+const publicUser = (userDoc) => {
+  const user = userDoc.toObject();
+  delete user.password;
+  return user;
+};
 
 // REGISTERING USER //
 // ---It should be async as we are dealing with mongo DB.
@@ -17,26 +24,31 @@ export const register = async (req, res) => {
       occupation,
     } = req.body;
 
-    const salt = await bcrypt.genSalt();
-    const hashPassword = await bcrypt.hash(password, salt);
+    const passwordHash = hashPassword(password);
+    const storedPicture = req.file ? await saveImage(req.file) : picturePath;
 
     const newUser = new User({
       firstName,
       lastName,
       email,
-      password: hashPassword,
-      picturePath,
+      password: passwordHash,
+      picturePath: storedPicture,
       friends,
       location,
       occupation,
-      viewedProfile: Math.floor(Math.random() * 10000), //Assigning random number
-      impression: Math.floor(Math.random() * 10000),
+      viewedProfile: 0,
+      impression: 0,
     });
 
-    const savedUSer = await newUser.save();
-    res.status(201).json(savedUSer);
+    const savedUser = await newUser.save();
+    res.status(201).json(publicUser(savedUser));
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.code === 11000) {
+      return res
+        .status(409)
+        .json({ error: 'An account with this email already exists. Log in instead.' });
+    }
+    res.status(error.status || 500).json({ error: error.message });
   }
 };
 
@@ -44,17 +56,18 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email: email });
+    const user = await User.findOne({ email: email }).select('+password');
     if (!user)
       return res.status(400).json({ message: "User doesn't exists !!" });
 
-    const isPassMatch = await bcrypt.compare(password, user.password);
+    const isPassMatch = verifyPassword(password, user.password);
     if (!isPassMatch)
       return res.status(400).json({ message: 'Invalid Credentials :(' });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY);
-    delete user.password; // deleting password so that password will not get back by the frontend.
-    res.status(200).json({ token, user });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, {
+      expiresIn: '7d',
+    });
+    res.status(200).json({ token, user: publicUser(user) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

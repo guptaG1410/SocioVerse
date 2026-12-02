@@ -13,20 +13,25 @@ const ProfilePage = () => {
   const [user, setUser] = useState(null);
   const { userId } = useParams();
   const token = useSelector((state) => state.token);
+  const loggedInUserId = useSelector((state) => state.user._id);
+  const isOwnProfile = String(userId) === String(loggedInUserId);
   const isNonMobileScreens = useMediaQuery('(min-width:1000px)');
 
-  const getUser = async () => {
-    const response = await fetch(`/users/${userId}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await response.json();
-    setUser(data);
-  };
-
   useEffect(() => {
-    getUser();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    setUser(null);
+    (async () => {
+      const response = await fetch(`/users/${userId}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!cancelled) setUser(data);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, token]);
 
   if (!user) return null;
 
@@ -49,8 +54,8 @@ const ProfilePage = () => {
           flexBasis={isNonMobileScreens ? '42%' : undefined}
           mt={isNonMobileScreens ? undefined : '2rem'}
         >
-          <MyPostWidget picturePath={user.picturePath} />
-          <Box m="2rem 0" />
+          {isOwnProfile && <MyPostWidget picturePath={user.picturePath} />}
+          {isOwnProfile && <Box m="2rem 0" />}
           <PostsWidget userId={userId} isProfile />
         </Box>
       </Box>

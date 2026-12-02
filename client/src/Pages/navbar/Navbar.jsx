@@ -12,12 +12,9 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import {
-  Search,
   Message,
   DarkMode,
   LightMode,
-  Notifications,
-  Help,
   Menu,
   Close
 } from '@mui/icons-material';
@@ -25,9 +22,14 @@ import FlexBetween from 'Components/FlexBetween';
 import { useDispatch, useSelector } from 'react-redux';
 import { setMode, setLogout } from 'state';
 import { useNavigate } from 'react-router-dom';
+import SearchUsers from './SearchUsers';
+import MessageDrawer from './MessageDrawer';
+import NotificationButton from './NotificationButton';
+import HelpButton from './HelpButton';
 
 function Navbar() {
   const [isMenuToggled, setIsMenuToggled] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.user);
@@ -40,7 +42,6 @@ function Navbar() {
   const alt = theme.palette.background.alt;
 
   const fullName = `${user.firstName} ${user.lastName}`;
-  console.log(user);
 
   return (
     <FlexBetween padding="1rem 6%" backgroundColor={alt}>
@@ -59,19 +60,7 @@ function Navbar() {
         >
           SocioVerse
         </Typography>
-        {isNonMobileScreen && (
-          <FlexBetween
-            backgroundColor={neutralLight}
-            borderRadius="9px"
-            gap="3rem"
-            padding="0.1rem 1.5rem"
-          >
-            <InputBase placeholder="Search..." />
-            <IconButton>
-              <Search />
-            </IconButton>
-          </FlexBetween>
-        )}
+        {isNonMobileScreen && <SearchUsers />}
       </FlexBetween>
 
       {/* DEKSTOP NAVBAR */}
@@ -84,9 +73,11 @@ function Navbar() {
               <DarkMode sx={{ fontSize: '25px' }} />
             )}
           </IconButton>
-          <Message sx={{ fontSize: '25px' }} />
-          <Notifications sx={{ fontSize: '25px' }} />
-          <Help sx={{ fontSize: '25px' }} />
+          <IconButton onClick={() => setMessagesOpen(true)} aria-label="Messages">
+            <Message sx={{ fontSize: '25px' }} />
+          </IconButton>
+          <NotificationButton />
+          <HelpButton />
           <FormControl variant="standard" value={fullName}>
             <Select
               value={fullName}
@@ -146,7 +137,9 @@ function Navbar() {
             justifyContent="center"
             alignItems="center"
             gap="3rem"
+            padding="0 1.5rem"
           >
+            <SearchUsers fullWidth />
             <IconButton
               onClick={() => dispatch(setMode())}
               sx={{ fontSize: '25px' }}
@@ -157,9 +150,11 @@ function Navbar() {
                 <LightMode sx={{ color: dark, fontSize: '25px' }} />
               )}
             </IconButton>
-            <Message sx={{ fontSize: '25px' }} />
-            <Notifications sx={{ fontSize: '25px' }} />
-            <Help sx={{ fontSize: '25px' }} />
+            <IconButton onClick={() => setMessagesOpen(true)} aria-label="Messages">
+              <Message sx={{ fontSize: '25px' }} />
+            </IconButton>
+            <NotificationButton />
+            <HelpButton />
             <FormControl variant="standard" value={fullName}>
               <Select
                 value={fullName}
@@ -189,6 +184,7 @@ function Navbar() {
           </FlexBetween>
         </Box>
       )}
+      <MessageDrawer open={messagesOpen} onClose={() => setMessagesOpen(false)} />
     </FlexBetween>
   );
 }

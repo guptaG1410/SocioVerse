@@ -30,6 +30,7 @@ const MyPostWidget = ({ picturePath }) => {
   const [isImage, setIsImage] = useState(false);
   const [image, setImage] = useState(null);
   const [post, setPost] = useState('');
+  const [mediaNote, setMediaNote] = useState('');
   const { palette } = useTheme();
   const { _id } = useSelector((state) => state.user);
   const token = useSelector((state) => state.token);
@@ -53,7 +54,7 @@ const MyPostWidget = ({ picturePath }) => {
     });
 
     const posts = await postResponse.json();
-    dispatch(setPosts({ posts }));
+    if (Array.isArray(posts)) dispatch(setPosts({ posts }));
     setImage(null);
     setPost('');
   };
@@ -83,9 +84,16 @@ const MyPostWidget = ({ picturePath }) => {
           p="1rem"
         >
           <Dropzone
-            acceptedFiles=".jpg,.jpeg,.png"
+            accept={{
+              'image/jpeg': ['.jpg', '.jpeg'],
+              'image/png': ['.png'],
+              'image/gif': ['.gif'],
+              'image/webp': ['.webp'],
+            }}
             multiple={false}
-            onDrop={(acceptedFiles) => setImage(acceptedFiles[0])}
+            onDrop={(acceptedFiles) => {
+              if (acceptedFiles[0]) setImage(acceptedFiles[0]);
+            }}
           >
             {({ getRootProps, getInputProps }) => (
               <FlexBetween>
@@ -123,7 +131,13 @@ const MyPostWidget = ({ picturePath }) => {
       <Divider sx={{ margin: '1.25rem 0' }} />
 
       <FlexBetween>
-        <FlexBetween gap="0.25rem" onClick={() => setIsImage(!isImage)}>
+        <FlexBetween
+          gap="0.25rem"
+          onClick={() => {
+            setMediaNote('');
+            setIsImage(!isImage);
+          }}
+        >
           <ImageOutlined sx={{ color: mediumMain }} />
           <Typography
             color={mediumMain}
@@ -134,17 +148,29 @@ const MyPostWidget = ({ picturePath }) => {
         </FlexBetween>
         {isNonMobileScreen ? (
           <>
-            <FlexBetween gap="0.25rem">
+            <FlexBetween
+              gap="0.25rem"
+              onClick={() => setMediaNote('Posts can include a photo. Use Image to add one.')}
+              sx={{ cursor: 'pointer' }}
+            >
               <GifBoxOutlined sx={{ color: mediumMain }} />
               <Typography color={mediumMain}>Clip</Typography>
             </FlexBetween>
 
-            <FlexBetween gap="0.25rem">
+            <FlexBetween
+              gap="0.25rem"
+              onClick={() => setMediaNote('Posts can include a photo. Use Image to add one.')}
+              sx={{ cursor: 'pointer' }}
+            >
               <AttachFileOutlined sx={{ color: mediumMain }} />
               <Typography color={mediumMain}>Attachment</Typography>
             </FlexBetween>
 
-            <FlexBetween gap="0.25rem">
+            <FlexBetween
+              gap="0.25rem"
+              onClick={() => setMediaNote('Posts can include a photo. Use Image to add one.')}
+              sx={{ cursor: 'pointer' }}
+            >
               <MicOutlined sx={{ color: mediumMain }} />
               <Typography color={mediumMain}>Audio</Typography>
             </FlexBetween>
@@ -156,7 +182,7 @@ const MyPostWidget = ({ picturePath }) => {
         )}
 
         <Button
-          disabled={!post}
+          disabled={!post.trim() && !image}
           onClick={handlePost}
           sx={{
             color: palette.background.alt,
@@ -167,6 +193,11 @@ const MyPostWidget = ({ picturePath }) => {
           POST
         </Button>
       </FlexBetween>
+      {mediaNote && (
+        <Typography color={medium} fontSize="0.8rem" mt="0.75rem">
+          {mediaNote}
+        </Typography>
+      )}
     </WidgetWrapper>
   );
 };

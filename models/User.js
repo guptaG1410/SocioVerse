@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       min: 5,
+      select: false,
     },
     picturePath: {
       type: String,
@@ -38,7 +39,7 @@ const userSchema = new mongoose.Schema(
     viewedProfile: Number,
     impression: Number,
   },
-  { timstamps: true }
+  { timestamps: true }
 );
 
 const User = mongoose.model('User', userSchema);

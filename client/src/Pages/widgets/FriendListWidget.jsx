@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Typography, Box, useTheme } from "@mui/material";
 import Friends from "Components/Friends";
 import WidgetWrapper from "Components/WidgetWrapper";
@@ -9,7 +9,10 @@ const FriendListWidget = ({userId}) => {
     const dispatch = useDispatch();
     const { palette } = useTheme();
     const token = useSelector((state) => state.token);
-    const friends = useSelector((state) => state.user.friends);
+    const loggedInUserId = useSelector((state) => state.user._id);
+    const myFriends = useSelector((state) => state.user.friends);
+    const [profileFriends, setProfileFriends] = useState([]);
+    const isOwnList = String(userId) === String(loggedInUserId);
   
     const getFriends = async () => {
       const response = await fetch(
@@ -20,12 +23,16 @@ const FriendListWidget = ({userId}) => {
         }
       );
       const data = await response.json();
-      dispatch(setFriends({ friends: data }));
+      if (!Array.isArray(data)) return;
+      if (isOwnList) dispatch(setFriends({ friends: data }));
+      else setProfileFriends(data);
     };
   
     useEffect(() => {
       getFriends();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const friends = isOwnList ? myFriends : profileFriends;
   
     return (
       <WidgetWrapper>
@@ -38,7 +45,7 @@ const FriendListWidget = ({userId}) => {
           Friend List
         </Typography>
         <Box display="flex" flexDirection="column" gap="1.5rem">
-          {friends.map((friend) => (
+          {(Array.isArray(friends) ? friends : []).map((friend) => (
             <Friends
               key={friend._id}
               friendId={friend._id}

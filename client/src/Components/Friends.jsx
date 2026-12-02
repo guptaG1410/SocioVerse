@@ -11,6 +11,7 @@ const Friends = ({ friendId, name, subtitle, userPicturePath }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { _id } = useSelector((state) => state.user);
+  const isSelf = String(friendId) === String(_id);
   const token = useSelector((state) => state.token);
   const friends = useSelector((state) => state.user.friends);
   const { palette } = useTheme();
@@ -20,7 +21,11 @@ const Friends = ({ friendId, name, subtitle, userPicturePath }) => {
   const medium = palette.neutral.medium;
 
   const initFriends = friends || [];
-  const isFriend = initFriends.find((friend) => friend._id === friendId);
+  const isFriend = initFriends.find((friend) => {
+    if (!friend) return false;
+    if (typeof friend === 'string') return friend === String(friendId);
+    return String(friend._id) === String(friendId);
+  });
 
   const patchFriend = async () => {
     const response = await fetch(
@@ -35,7 +40,7 @@ const Friends = ({ friendId, name, subtitle, userPicturePath }) => {
     );
 
     const data = await response.json();
-    dispatch(setFriends({ friends: data }));
+    if (Array.isArray(data)) dispatch(setFriends({ friends: data }));
   };
 
   return (
@@ -43,10 +48,7 @@ const Friends = ({ friendId, name, subtitle, userPicturePath }) => {
       <FlexBetween gap="1rem">
         <UserImage image={userPicturePath} size="55px" />
         <Box
-          onClick={() => {
-            navigate(`/profile/${friendId}`);
-            navigate(0); // It'll re-render the components.
-          }}
+          onClick={() => navigate(`/profile/${friendId}`)}
         >
           <Typography
             color={main}
@@ -66,16 +68,18 @@ const Friends = ({ friendId, name, subtitle, userPicturePath }) => {
           </Typography>
         </Box>
       </FlexBetween>
-      <IconButton
-        onClick={() => patchFriend()}
-        sx={{ background: primaryLight, p: '0.6rem' }}
-      >
-        {isFriend ? (
-          <PersonRemoveOutlined sx={{ color: primaryDark }} />
-        ) : (
-          <PersonAddOutlined sx={{ color: primaryDark }} />
-        )}
-      </IconButton>
+      {!isSelf && (
+        <IconButton
+          onClick={() => patchFriend()}
+          sx={{ background: primaryLight, p: '0.6rem' }}
+        >
+          {isFriend ? (
+            <PersonRemoveOutlined sx={{ color: primaryDark }} />
+          ) : (
+            <PersonAddOutlined sx={{ color: primaryDark }} />
+          )}
+        </IconButton>
+      )}
     </FlexBetween>
   );
 };

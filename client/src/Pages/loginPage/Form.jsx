@@ -24,7 +24,7 @@ const registerSchema = yup.object().shape({
   password: yup.string().required('required'),
   location: yup.string().required('required'),
   occupation: yup.string().required('required'),
-  picture: yup.string().required('required'),
+  picture: yup.mixed().required('Add a JPG, PNG, GIF, or WebP photo'),
 });
 
 const loginSchema = yup.object().shape({
@@ -49,6 +49,8 @@ const initialLoginValues = {
 
 function Form() {
   const [pageType, setPageType] = useState('login');
+  const [formError, setFormError] = useState('');
+  const [formNotice, setFormNotice] = useState('');
   const { palette } = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -62,6 +64,7 @@ function Form() {
   };
 
   const login = async (values, onSubmitProps) => {
+    setFormError('');
     const loggedInResponse = await fetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -69,19 +72,29 @@ function Form() {
     });
 
     const loggedIn = await loggedInResponse.json();
-    onSubmitProps.resetForm();
-    if (loggedIn) {
-      dispatch(
-        setLogin({
-          user: loggedIn.user,
-          token: loggedIn.token,
-        })
-      );
-      navigate('/home');
+    if (!loggedInResponse.ok || !loggedIn.token) {
+      setFormError(loggedIn.message || loggedIn.error || 'Could not log in');
+      return;
     }
+
+    onSubmitProps.resetForm();
+    dispatch(
+      setLogin({
+        user: loggedIn.user,
+        token: loggedIn.token,
+      })
+    );
+    navigate('/home');
   };
 
   const register = async (values, onSubmitProps) => {
+    setFormError('');
+    setFormNotice('');
+    if (!values.picture || !values.picture.name) {
+      setFormError('Add a profile photo before registering.');
+      return;
+    }
+
     //This will allow us to store form information along image
     const formData = new FormData();
     for (let value in values) formData.append(value, values[value]);
@@ -96,10 +109,14 @@ function Form() {
     );
 
     const registered = await registeredRespose.json();
-    onSubmitProps.resetForm();
-    if (registered) {
-      setPageType('Login');
+    if (!registeredRespose.ok) {
+      setFormError(registered.error || registered.message || 'Could not register');
+      return;
     }
+
+    onSubmitProps.resetForm();
+    setPageType('login');
+    setFormNotice('Account created. Log in with the same email and password.');
   };
 
   return (
@@ -107,6 +124,7 @@ function Form() {
       onSubmit={handleFormSubmit}
       initialValues={isLogin ? initialLoginValues : initialRegisterValues}
       validationSchema={isLogin ? loginSchema : registerSchema}
+      enableReinitialize
     >
       {({
         values,
@@ -182,11 +200,18 @@ function Form() {
                   p="1rem"
                 >
                   <Dropzone
-                    acceptedFiles=".jpg,.jpeg,.png"
+                    accept={{
+                      'image/jpeg': ['.jpg', '.jpeg'],
+                      'image/png': ['.png'],
+                      'image/gif': ['.gif'],
+                      'image/webp': ['.webp'],
+                    }}
                     multiple={false}
-                    onDrop={(acceptedFiles) =>
-                      setFieldValue('picture', acceptedFiles[0])
-                    }
+                    onDrop={(acceptedFiles) => {
+                      if (acceptedFiles[0]) {
+                        setFieldValue('picture', acceptedFiles[0]);
+                      }
+                    }}
                   >
                     {({ getRootProps, getInputProps }) => (
                       <Box
@@ -197,7 +222,7 @@ function Form() {
                       >
                         <input {...getInputProps()} />
                         {!values.picture ? (
-                          <p>Add Picture Here!</p>
+                          <p>Add a profile photo (JPG, PNG, GIF, or WebP)</p>
                         ) : (
                           <FlexBetween>
                             <Typography>{values.picture.name}</Typography>
@@ -207,6 +232,11 @@ function Form() {
                       </Box>
                     )}
                   </Dropzone>
+                  {touched.picture && errors.picture && (
+                    <Typography color="error" sx={{ mt: '0.5rem' }}>
+                      {errors.picture}
+                    </Typography>
+                  )}
                 </Box>
               </>
             )}
@@ -235,6 +265,16 @@ function Form() {
 
           {/* BUTTONS */}
           <Box>
+            {formError && (
+              <Typography color="error" sx={{ mt: '1rem' }}>
+                {formError}
+              </Typography>
+            )}
+            {formNotice && (
+              <Typography color="success.main" sx={{ mt: '1rem' }}>
+                {formNotice}
+              </Typography>
+            )}
             <Button
               fullWidth
               type="submit"
@@ -250,6 +290,8 @@ function Form() {
             </Button>
             <Typography
               onClick={() => {
+                setFormError('');
+                setFormNotice('');
                 setPageType(isLogin ? 'register' : 'login');
                 resetForm();
               }}

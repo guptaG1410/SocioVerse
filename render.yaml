@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: socioverse
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: node index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
